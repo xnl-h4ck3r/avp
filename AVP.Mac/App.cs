@@ -24,6 +24,8 @@ public sealed class App : Application
     private State _state = State.Idle;
     private DateTime _endsAt;
     private FightWindow? _fight;
+    private bool _lockPaused;
+    private TimeSpan _pausedRemaining;
 
     private TimeSpan WorkLength => TimeSpan.FromMinutes(_settings.WorkMinutes);
     private TimeSpan BreakLength => TimeSpan.FromMinutes(_settings.BreakMinutes);
@@ -197,6 +199,32 @@ public sealed class App : Application
 
     private void OnCountdownTick()
     {
+        // pause while the screen is locked; the countdown keeps ticking as
+        // the poller, but session time stops advancing
+        bool locked = ScreenLock.IsLocked();
+        if (_lockPaused)
+        {
+            if (locked) return;
+            _lockPaused = false;
+            Log.Write($"screen unlocked; resuming {_state} with {_pausedRemaining:mm\\:ss} left");
+            if (_state == State.Break && _pausedRemaining > TimeSpan.FromSeconds(10))
+                StartBreak(_pausedRemaining);   // restart the fight for what's left
+            else
+                _endsAt = DateTime.Now + _pausedRemaining;
+            return;
+        }
+        if (locked && _state != State.Idle)
+        {
+            _lockPaused = true;
+            _pausedRemaining = _endsAt - DateTime.Now;
+            if (_pausedRemaining < TimeSpan.Zero) _pausedRemaining = TimeSpan.Zero;
+            AbortFight();   // nobody is watching; the fight resumes on unlock
+            if (_tray != null)
+                _tray.ToolTipText = $"AVP — paused (locked), {_pausedRemaining:mm\\:ss} left";
+            Log.Write($"screen locked; {_state} paused with {_pausedRemaining:mm\\:ss} left");
+            return;
+        }
+
         if (DateTime.Now < _endsAt)
         {
             UpdateTooltip();
@@ -227,6 +255,7 @@ public sealed class App : Application
     {
         AbortFight();
         _countdown.Stop();
+        _lockPaused = false;
         _state = State.Idle;
         SetEnabled(start: true, stop: false);
         if (_tray != null) _tray.ToolTipText = "AVP — idle";

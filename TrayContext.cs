@@ -19,6 +19,8 @@ internal sealed class TrayContext : ApplicationContext
     private State _state = State.Idle;
     private DateTime _endsAt;
     private FightOverlay? _fight;
+    private bool _lockPaused;
+    private TimeSpan _pausedRemaining;
 
     private TimeSpan WorkLength => TimeSpan.FromMinutes(_settings.WorkMinutes);
     private TimeSpan BreakLength => TimeSpan.FromMinutes(_settings.BreakMinutes);
@@ -75,6 +77,7 @@ internal sealed class TrayContext : ApplicationContext
         _tray.DoubleClick += (_, _) => { if (_state == State.Idle) StartWork(); };
 
         _countdown.Tick += (_, _) => OnCountdownTick();
+        Microsoft.Win32.SystemEvents.SessionSwitch += OnSessionSwitch;
         if (immediateFight is { } d) StartBreak(d);
         if (testWork is { } w) StartWork(w);   // diagnostic: short work session
         return;
@@ -142,6 +145,41 @@ internal sealed class TrayContext : ApplicationContext
         }
     }
 
+    private void OnSessionSwitch(object? sender, Microsoft.Win32.SessionSwitchEventArgs e)
+    {
+        if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionLock) PauseForLock();
+        else if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionUnlock) ResumeFromLock();
+    }
+
+    private void PauseForLock()
+    {
+        if (_state == State.Idle || _lockPaused) return;
+        _lockPaused = true;
+        _pausedRemaining = _endsAt - DateTime.Now;
+        if (_pausedRemaining < TimeSpan.Zero) _pausedRemaining = TimeSpan.Zero;
+        _countdown.Stop();
+        AbortFight();   // nobody is watching; the fight resumes on unlock
+        _tray.Text = $"AVP — paused (locked), {_pausedRemaining:mm\\:ss} left";
+        Log.Write($"screen locked; {_state} paused with {_pausedRemaining:mm\\:ss} left");
+    }
+
+    private void ResumeFromLock()
+    {
+        if (!_lockPaused) return;
+        _lockPaused = false;
+        Log.Write($"screen unlocked; resuming {_state} with {_pausedRemaining:mm\\:ss} left");
+        if (_state == State.Break && _pausedRemaining > TimeSpan.FromSeconds(10))
+        {
+            StartBreak(_pausedRemaining);   // restart the fight for what's left
+        }
+        else
+        {
+            _endsAt = DateTime.Now + _pausedRemaining;
+            _countdown.Start();
+            UpdateTooltip();
+        }
+    }
+
     private void OnCountdownTick()
     {
         if (DateTime.Now < _endsAt)
@@ -184,6 +222,7 @@ internal sealed class TrayContext : ApplicationContext
     {
         AbortFight();
         _countdown.Stop();
+        _lockPaused = false;
         _state = State.Idle;
         _startItem.Enabled = true;
         _stopItem.Enabled = false;
@@ -209,6 +248,8 @@ internal sealed class TrayContext : ApplicationContext
 
     private void ExitApp()
     {
+        // SystemEvents holds a static reference; detach or the context leaks
+        Microsoft.Win32.SystemEvents.SessionSwitch -= OnSessionSwitch;
         AbortFight();
         SoundFx.CloseAll();
         _countdown.Stop();
