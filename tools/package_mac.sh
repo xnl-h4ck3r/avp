@@ -49,10 +49,28 @@ for RID in osx-arm64 osx-x64; do
 </plist>
 PLIST
 
+  cat > "$ROOT/dist-mac/$ARCH/READ ME FIRST.txt" <<'NOTE'
+AVP is not signed with an Apple Developer ID, so macOS will refuse to
+open it at first ("Apple could not verify AVP.app is free of malware").
+The app is fine - this is just the missing signature.
+
+To open it, do ONE of these:
+
+1) Open Terminal and run (drag AVP.app onto the window to fill the path):
+
+   xattr -rd com.apple.quarantine /path/to/AVP.app
+
+2) Or: try to open the app once, then go to
+   System Settings > Privacy & Security, scroll down to
+   "AVP.app was blocked...", and click "Open Anyway".
+
+AVP then lives in the menu bar (AVP icon) - there is no Dock icon.
+NOTE
+
   ( cd "$ROOT/dist-mac/$ARCH" && rm -f "$ROOT/AVP-mac-$ARCH.zip" \
       && python3 -c "
 import shutil, sys
-shutil.make_archive(sys.argv[1], 'zip', '.', 'AVP.app')
+shutil.make_archive(sys.argv[1], 'zip', '.')
 " "$ROOT/AVP-mac-$ARCH" )
   echo "-> AVP-mac-$ARCH.zip"
 done
