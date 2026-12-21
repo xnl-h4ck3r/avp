@@ -23,6 +23,11 @@ for RID in osx-arm64 osx-x64; do
   # binary + content go side by side: AppContext.BaseDirectory is the
   # binary's directory, so assets/ resolves exactly like the dev build
   cp "$OUT/AVP" "$APP/Contents/MacOS/AVP"
+  # the native libraries are not part of the single file; without them
+  # the app cannot start
+  for LIB in libSkiaSharp libHarfBuzzSharp libAvaloniaNative; do
+    cp "$OUT/$LIB.dylib" "$APP/Contents/MacOS/"
+  done
   cp -r "$OUT/assets" "$APP/Contents/MacOS/assets"
   rm -f "$APP/Contents/MacOS/assets/avp.ico"
   cp "$ROOT/assets/AVP.icns" "$APP/Contents/Resources/AVP.icns"
@@ -37,8 +42,8 @@ for RID in osx-arm64 osx-x64; do
     <key>CFBundleName</key>            <string>AVP</string>
     <key>CFBundleDisplayName</key>     <string>AVP</string>
     <key>CFBundleIdentifier</key>      <string>local.avp.pomodoro</string>
-    <key>CFBundleVersion</key>         <string>1.0.0</string>
-    <key>CFBundleShortVersionString</key> <string>1.0.0</string>
+    <key>CFBundleVersion</key>         <string>2.0.0</string>
+    <key>CFBundleShortVersionString</key> <string>2.0.0</string>
     <key>CFBundlePackageType</key>     <string>APPL</string>
     <key>CFBundleExecutable</key>      <string>AVP</string>
     <key>CFBundleIconFile</key>        <string>AVP.icns</string>

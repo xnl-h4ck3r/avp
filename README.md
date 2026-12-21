@@ -1,74 +1,111 @@
 # avp — Alien vs Predator pomodoro timer
 
-A Windows system-tray pomodoro timer. Work for 25 minutes; when the break
-starts, a pixel-art Alien stalks in from the left edge of the screen and a
-Predator walks in from the right. They brawl in the center of your taskbar
-for the 5-minute break — lunges, wrist-blade slashes, pounces, glowing green
-blood — and the fight ends with one of two random finishers: the Alien fires
-its telescoping inner jaw through the Predator's bio-mask, or the Predator
-locks on with its triple targeting laser and vaporizes the Alien's head with
-a plasma-caster bolt. The winner then drags the corpse off-screen. The
-overlay is click-through, so it never blocks your taskbar.
+A pomodoro timer that lives in the Windows system tray (and the macOS menu
+bar). Work for 25 minutes; when the break starts, a pixel-art Alien stalks in
+from the left of your screen, a Predator walks in from the right, and they
+fight it out on top of your taskbar until the break is over.
 
-The characters are RGBA PNGs in `assets/` (copied next to the exe). The
-current set is real frames from Capcom's licensed *Alien vs. Predator*
-arcade game (Alien Warrior + Predator Warrior sheets, via The Spriters
-Resource), extracted by `tools/extract_frames.py` — see that script for
-the exact source sheets and frame boxes. These sprites are for personal
-use only; don't redistribute the app with them.
+![The fight](docs/fight.gif)
 
-To reskin, drop your own right-facing RGBA PNGs into `assets/` with the
-same filenames and set `Sprites.MapScale` to your pixels-per-unit.
-`tools/avp_paint.py` (procedural shaded renders) and `tools/avp_art.py`
-(pixel art) are earlier generations of the art pipeline, kept for reference.
+<img src="docs/panel.png" width="320" align="right" alt="The control panel">
+
+**The timer**
+
+- Click the tray icon for the panel: start, pause, skip, add 5 minutes, stop.
+  Space starts or pauses, Esc closes.
+- The tray icon itself shows the minutes left: green for work, orange for a
+  break, gray when paused.
+- Every 4th break is a long one (configurable, or off).
+- Pauses while the screen is locked, and doesn't count time spent asleep.
+- Keeps today's count, your streak, the last seven days, and the all-time
+  Alien – Predator score.
+- Stays out of the way: no fights over full-screen apps, games or
+  presentations (configurable), and the overlay never takes clicks or focus.
+
+**The fight**
+
+- Best of 1, 3 or 5 rounds depending on the length of the break, with health
+  bars, K.O.s and a clock that counts down your break. Long breaks get
+  several bouts.
+- The Alien claws, pounces, whips its tail and spits acid (which eats into
+  your taskbar). The Predator has wrist blades, a spear, a smart disc, the
+  plasma caster and a cloak.
+- Four finishers, and the winner drags the loser off-screen — always just
+  before the break ends.
+
+<br clear="both">
 
 ## Run
 
-Requires the .NET 8 Desktop Runtime (framework-dependent build).
+Windows, with the .NET 8 Desktop Runtime:
 
 ```
 publish\AVP.exe
 ```
 
-It lives in the system tray (AVP logo icon). Right-click for the menu:
+Right-click the tray icon for the settings: session lengths, auto-restart,
+fighter size, which screen to fight on, sound, music, start with Windows.
 
-- **Start pomodoro (25 min)** — also triggered by double-clicking the icon.
-  When the work session ends, the 5-minute break fight starts automatically.
-- **Start break fight now (5 min)** — skip straight to the fight.
-- **Demo fight (1 min)** — quick preview of the whole choreography.
-- **Auto-restart after break** — loop work/break cycles continuously.
-- **Stop** / **Exit**
+| Command line | |
+|---|---|
+| `AVP.exe` | start and open the panel (or open the running copy's panel) |
+| `AVP.exe --tray` | start quietly |
+| `AVP.exe --fight [seconds]` | start a break right away |
+| `AVP.exe --work <seconds>` | short work session, to watch the hand-over |
 
-The tray tooltip shows the remaining work/break time. The fight winner is
-random each break.
-
-CLI: `AVP.exe --fight [seconds]` starts a fight immediately on launch.
+Settings, stats and the log are in `%LOCALAPPDATA%\AVP` (macOS:
+`~/Library/Application Support/AVP`). Set `AVP_DATA` to use another folder,
+for example while testing.
 
 ## Build
 
-From WSL (SDK with `EnableWindowsTargeting`) or Windows:
+From Windows or WSL, with the .NET 8 SDK:
 
 ```
-dotnet publish -c Release -r win-x64 --self-contained false -o publish
+dotnet publish avp.csproj -c Release -r win-x64 --self-contained false -o publish
+dotnet test AVP.Tests
 ```
 
-Self-contained zip for other Windows machines (no .NET needed):
+Self-contained build for Windows machines without .NET:
 
 ```
-dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o dist
+dotnet publish avp.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o dist
 ```
 
-## macOS port (AVP.Mac)
-
-`AVP.Mac/` is an Avalonia port sharing the same assets and fight logic:
-menu-bar (tray) pomodoro, transparent click-through fight overlay above the
-Dock, audio via the system `afplay`. Build + package both architectures:
+macOS, both architectures (`AVP-mac-arm64.zip` and `AVP-mac-x64.zip`):
 
 ```
-tools/package_mac.sh    ->  AVP-mac-arm64.zip / AVP-mac-x64.zip
+tools/package_mac.sh
 ```
 
-Each zip holds an `AVP.app`; unzip, then right-click -> Open the first time
-(the bundle is unsigned). Differences from Windows: the break-end music
-fade is a simple stop (afplay has no live volume control), and the bundle
-is untested on real hardware — built cross-platform from WSL.
+The bundle is unsigned; the zip contains first-run instructions. The macOS
+build has only been run on Linux, not on a real Mac. Compared to Windows it
+has no full-screen detection, screen choice or start-at-login option, and the
+music stops instead of fading.
+
+## Layout
+
+| | |
+|---|---|
+| `AVP.Core/` | everything shared: timer, stats, fight simulation, all drawing (SkiaSharp) |
+| `Windows/` | the Windows app (`avp.csproj`): tray, layered windows, audio |
+| `AVP.Mac/` | the macOS app (Avalonia) |
+| `AVP.Tests/` | tests for the timer, the app logic and the fight |
+| `tools/FightPreview/` | renders a fight to PNG frames without a window |
+| `tools/*.py` | the art and sound pipelines |
+
+Fight choreography is in `AVP.Core/Fight/FightScene.Script.cs`, written as
+scripts that read top to bottom; adding a move is one method plus a line in
+`Exchange()`.
+
+## Art
+
+The characters are RGBA PNGs in `assets/`: real frames from Capcom's licensed
+*Alien vs. Predator* arcade game (via The Spriters Resource), extracted by
+`tools/extract_frames.py` — see that script for the source sheets and frame
+boxes. These sprites are for personal use only; don't redistribute the app
+with them.
+
+To reskin, drop your own right-facing PNGs into `assets/` with the same
+filenames, at `SpriteSet.MapScale` (2) pixels per unit. `tools/avp_paint.py`
+and `tools/avp_art.py` are earlier generations of the art, kept for reference.

@@ -8,18 +8,26 @@
     <AssemblyName>AVP</AssemblyName>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <InvariantGlobalization>true</InvariantGlobalization>
     <AssemblyTitle>AVP Pomodoro</AssemblyTitle>
     <Product>avp</Product>
-    <Version>1.0.0</Version>
+    <Version>2.0.0</Version>
     <ApplicationIcon>assets\avp.ico</ApplicationIcon>
+    <!-- the other projects live in subfolders; only Windows\ belongs here -->
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- the Mac port is its own project; keep it out of this build -->
-    <Compile Remove="AVP.Mac\**\*.cs" />
+    <Compile Include="Windows\**\*.cs" />
+    <Using Include="Avp.Core" />
+    <ProjectReference Include="AVP.Core\AVP.Core.csproj" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Win32" Version="2.88.8" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Content Include="assets\**\*.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="assets\**\*.wav" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="assets\**\*.mp3" CopyToOutputDirectory="PreserveNewest" />

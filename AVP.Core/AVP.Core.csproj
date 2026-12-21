@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Everything that is not platform plumbing: the pomodoro state machine,
+       settings, stats, the fight simulation and all drawing. Shared by the
+       Windows (avp.csproj) and macOS (AVP.Mac) apps. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Avp.Core</RootNamespace>
+    <AssemblyName>AVP.Core</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>2.0.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- same version Avalonia 11.1 pulls in, so the Mac app has one copy -->
+    <PackageReference Include="SkiaSharp" Version="2.88.8" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AVP.Tests" />
+  </ItemGroup>
+
+</Project>
