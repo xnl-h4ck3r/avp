@@ -25,6 +25,7 @@
     <Using Include="Avp.Core" />
     <ProjectReference Include="AVP.Core\AVP.Core.csproj" />
     <PackageReference Include="SkiaSharp.NativeAssets.Win32" Version="2.88.8" />
+    <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
   </ItemGroup>
 
   <ItemGroup>
