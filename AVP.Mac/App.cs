@@ -83,6 +83,7 @@ public sealed class App : Application, IShell
             Choice("Fighter size", [FightSize.Small, FightSize.Normal, FightSize.Large], s => s.ToString(), () => Settings.FightSize, v => Settings.FightSize = v),
             Check("Sound effects", () => Settings.SoundEffects, v => Settings.SoundEffects = v),
             Check("Music", () => Settings.Music, v => { Settings.Music = v; if (!v) _audio.StopMusic(); }),
+            Check("Show notifications", () => Settings.Notifications, v => Settings.Notifications = v),
             new NativeMenuItemSeparator(),
             Item("Exit", Exit),
         }) menu.Add(i);

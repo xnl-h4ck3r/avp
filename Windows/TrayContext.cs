@@ -80,6 +80,7 @@ internal sealed class TrayContext : ApplicationContext, IShell
             Check("No fights over full-screen apps", () => Settings.QuietInFullScreen, v => Settings.QuietInFullScreen = v),
             Check("Sound effects", () => Settings.SoundEffects, v => Settings.SoundEffects = v),
             Check("Music", () => Settings.Music, v => { Settings.Music = v; if (!v) _audio.StopMusic(); }),
+            Check("Show notifications", () => Settings.Notifications, v => Settings.Notifications = v),
             Check("Start with Windows", () => WinShell.StartsWithWindows, v => WinShell.StartsWithWindows = v),
             new ToolStripSeparator(),
             Item("Exit", ExitThread),

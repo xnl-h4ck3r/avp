@@ -44,7 +44,8 @@ publish\AVP.exe
 ```
 
 Right-click the tray icon for the settings: session lengths, auto-restart,
-fighter size, which screen to fight on, sound, music, start with Windows.
+fighter size, which screen to fight on, sound, music, notifications, start with
+Windows.
 
 | Command line | |
 |---|---|

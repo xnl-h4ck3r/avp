@@ -101,7 +101,7 @@ public sealed class AppController
         if (Pomodoro.IsBreak) Fight();
         else if (!_demo || s == Session.Work) StopFight();
         if (s == Session.Work)
-            _shell.Notify($"The hunt is on - {Minutes(Pomodoro.Length)} of focus.");
+            Notify($"The hunt is on - {Minutes(Pomodoro.Length)} of focus.");
         _shell.Refresh();
     }
 
@@ -110,10 +110,15 @@ public sealed class AppController
         if (s == Session.Work)
         {
             int n = Stats.On(DateTime.Now).Pomodoros;
-            _shell.Notify($"Work session over - the hunt begins. That's {n} today.");
+            Notify($"Work session over - the hunt begins. That's {n} today.");
         }
         else if (!Settings.AutoCycle)
-            _shell.Notify("Break over man, BREAK OVER!... back to work");
+            Notify("Break over man, BREAK OVER!... back to work");
+    }
+
+    private void Notify(string message)
+    {
+        if (Settings.Notifications) _shell.Notify(message);
     }
 
     private void OnTimingChanged()

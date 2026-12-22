@@ -15,6 +15,7 @@ public sealed class Settings
     public bool AutoCycle { get; set; }
     public bool SoundEffects { get; set; } = true;
     public bool Music { get; set; } = true;
+    public bool Notifications { get; set; } = true;
     public FightSize FightSize { get; set; } = FightSize.Normal;
     public FightScreen FightScreen { get; set; } = FightScreen.Primary;
     /// <summary>Notify instead of fighting over a full-screen app.</summary>

@@ -10,11 +10,12 @@ public class AppControllerTests : IShell
     private readonly AppController _app;
     private readonly List<FightOptionsBase> _fights = new();
     private bool _showing;
+    private int _notices;
 
     public AppControllerTests() =>
         _app = new AppController(this, new Settings { WorkMinutes = 1, BreakMinutes = 5 }, new Stats(), () => _now);
 
-    void IShell.Notify(string message) { }
+    void IShell.Notify(string message) => _notices++;
     void IShell.ShowFight(FightOptionsBase o) { _fights.Add(o); _showing = true; }
     void IShell.StopFight() => _showing = false;
     public bool IsFullScreenBusy { get; set; }
@@ -73,6 +74,18 @@ public class AppControllerTests : IShell
         Assert.Equal(Session.Work, _app.Pomodoro.Session);
         _app.FightEnded(Side.Predator);
         Assert.Equal(0, _app.Stats.PredatorWins);
+    }
+
+    [Theory]
+    [InlineData(true, 3)]
+    [InlineData(false, 0)]
+    public void Notifications_can_be_switched_off(bool on, int expected)
+    {
+        _app.Settings.Notifications = on;
+        _app.Pomodoro.StartWork();      // "the hunt is on"
+        Run(61);                        // "work session over"
+        Run(301);                       // "break over"
+        Assert.Equal(expected, _notices);
     }
 
     [Fact]
